@@ -1,12 +1,14 @@
+import base64
 import json
 import os
 import statistics
 from concurrent.futures import ThreadPoolExecutor
 
-import anthropic
+from google import genai
+from google.genai import types
 
-MODEL = "claude-sonnet-4-5"
-client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+MODEL = "gemini-2.5-flash"
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
 AGENTS = {
     "ট্রেন্ড": "তুমি ট্রেন্ড বিশ্লেষক। প্রধান প্রবণতা ও মুভিং এভারেজ দেখো।",
@@ -27,19 +29,13 @@ FORMAT = (
 
 
 def ask(system, question, data, media):
-    msg = client.messages.create(
+    image = types.Part.from_bytes(data=base64.b64decode(data), mime_type=media)
+    resp = client.models.generate_content(
         model=MODEL,
-        max_tokens=500,
-        system=system,
-        messages=[{
-            "role": "user",
-            "content": [
-                {"type": "image", "source": {"type": "base64", "media_type": media, "data": data}},
-                {"type": "text", "text": question},
-            ],
-        }],
+        contents=[image, question],
+        config=types.GenerateContentConfig(system_instruction=system),
     )
-    return msg.content[0].text.strip()
+    return resp.text.strip()
 
 
 def _parse(text):
@@ -59,7 +55,7 @@ def _one(item, data, media, market):
 
 
 def run_agents(data, media, market):
-    with ThreadPoolExecutor(max_workers=9) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         return dict(ex.map(lambda it: _one(it, data, media, market), AGENTS.items()))
 
 
