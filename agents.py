@@ -32,9 +32,8 @@ FORMAT = (
 
 def is_btc(market):
     m = market.lower()
-    return any(w in m for w in ["bitcoin", "btc", "বিটকয়েন"])
-
-
+    
+    return any(w in m for w in ["bitcoin", "btc", "বিটকয়েন", "binance", "usdt"])
 def book_summary():
     try:
         r = requests.get(
